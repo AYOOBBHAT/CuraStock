@@ -67,7 +67,10 @@ export default function LandingPage() {
               </span>
             </div>
             <div className="flex items-center space-x-4">
-              <button className="text-slate-600 hover:text-slate-900 font-medium transition-colors">
+              <button
+                onClick={() => window.location.href = '/signin'}
+                className="text-slate-600 hover:text-slate-900 font-medium transition-colors"
+              >
                 Sign In
               </button>
               <button
