@@ -24,7 +24,33 @@ export default function SigninPage() {
       if (signInError) throw signInError;
 
       if (data.user) {
-        console.log('Sign in successful:', data.user);
+        // Check user's trial and subscription status
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('trial_end, is_paid')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        if (userError) throw userError;
+
+        if (userData) {
+          const now = new Date();
+          const trialEnd = new Date(userData.trial_end);
+          const isTrialActive = now <= trialEnd;
+
+          if (userData.is_paid) {
+            // User has paid subscription
+            window.location.href = '/dashboard';
+          } else if (isTrialActive) {
+            // Trial is still active
+            window.location.href = '/dashboard';
+          } else {
+            // Trial expired and no paid subscription
+            window.location.href = '/paywall';
+          }
+        } else {
+          setError('User profile not found. Please contact support.');
+        }
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred during sign in');
