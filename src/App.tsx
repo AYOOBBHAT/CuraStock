@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import LandingPage from './components/LandingPage';
-import SignupPage from './components/SignupPage';
-import SigninPage from './components/SigninPage';
-import Dashboard from './components/Dashboard';
-import Paywall from './components/Paywall';
+
+const SignupPage = lazy(() => import('./components/SignupPage'));
+const SigninPage = lazy(() => import('./components/SigninPage'));
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const Paywall = lazy(() => import('./components/Paywall'));
 
 type Page = 'home' | 'signup' | 'signin' | 'dashboard' | 'paywall';
 
@@ -38,15 +39,37 @@ function App() {
   }, []);
 
   const renderPage = () => {
+    const LoadingSpinner = () => (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+
     switch (currentPage) {
       case 'signup':
-        return <SignupPage />;
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <SignupPage />
+          </Suspense>
+        );
       case 'signin':
-        return <SigninPage />;
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <SigninPage />
+          </Suspense>
+        );
       case 'dashboard':
-        return <Dashboard />;
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <Dashboard />
+          </Suspense>
+        );
       case 'paywall':
-        return <Paywall />;
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <Paywall />
+          </Suspense>
+        );
       default:
         return <LandingPage />;
     }
