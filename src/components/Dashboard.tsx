@@ -180,7 +180,10 @@ export default function Dashboard() {
               <div className="text-center">
                 <AlertCircle className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <p className="text-slate-500 text-sm">No sales recorded yet</p>
-                <button className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
+                <button
+                  onClick={() => window.location.href = '/sales'}
+                  className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+                >
                   Record Sale
                 </button>
               </div>
@@ -196,7 +199,10 @@ export default function Dashboard() {
               <div className="text-center">
                 <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <p className="text-slate-500 text-sm">No inventory items yet</p>
-                <button className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition-colors">
+                <button
+                  onClick={() => window.location.href = '/inventory'}
+                  className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition-colors"
+                >
                   Add Item
                 </button>
               </div>
@@ -210,15 +216,24 @@ export default function Dashboard() {
             <h2 className="text-lg font-bold text-slate-900">Reports</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="p-4 border-2 border-slate-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all text-left">
+            <button
+              onClick={() => window.location.href = '/reports'}
+              className="p-4 border-2 border-slate-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all text-left"
+            >
               <h3 className="font-semibold text-slate-900 mb-1">Sales Report</h3>
               <p className="text-xs text-slate-600">View detailed sales analytics</p>
             </button>
-            <button className="p-4 border-2 border-slate-200 rounded-lg hover:border-green-300 hover:bg-green-50 transition-all text-left">
+            <button
+              onClick={() => window.location.href = '/inventory'}
+              className="p-4 border-2 border-slate-200 rounded-lg hover:border-green-300 hover:bg-green-50 transition-all text-left"
+            >
               <h3 className="font-semibold text-slate-900 mb-1">Inventory Report</h3>
               <p className="text-xs text-slate-600">Check stock levels and alerts</p>
             </button>
-            <button className="p-4 border-2 border-slate-200 rounded-lg hover:border-purple-300 hover:bg-purple-50 transition-all text-left">
+            <button
+              onClick={() => window.location.href = '/reports'}
+              className="p-4 border-2 border-slate-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 transition-all text-left"
+            >
               <h3 className="font-semibold text-slate-900 mb-1">Financial Report</h3>
               <p className="text-xs text-slate-600">Revenue and profit analysis</p>
             </button>

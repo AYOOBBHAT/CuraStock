@@ -5,8 +5,11 @@ const SignupPage = lazy(() => import('./components/SignupPage'));
 const SigninPage = lazy(() => import('./components/SigninPage'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const Paywall = lazy(() => import('./components/Paywall'));
+const SalesPage = lazy(() => import('./components/SalesPage'));
+const InventoryPage = lazy(() => import('./components/InventoryPage'));
+const ReportsPage = lazy(() => import('./components/ReportsPage'));
 
-type Page = 'home' | 'signup' | 'signin' | 'dashboard' | 'paywall';
+type Page = 'home' | 'signup' | 'signin' | 'dashboard' | 'paywall' | 'sales' | 'inventory' | 'reports';
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>(() => {
@@ -15,6 +18,9 @@ function App() {
     if (path === '/signin') return 'signin';
     if (path === '/dashboard') return 'dashboard';
     if (path === '/paywall') return 'paywall';
+    if (path === '/sales') return 'sales';
+    if (path === '/inventory') return 'inventory';
+    if (path === '/reports') return 'reports';
     return 'home';
   });
 
@@ -29,6 +35,12 @@ function App() {
         setCurrentPage('dashboard');
       } else if (path === '/paywall') {
         setCurrentPage('paywall');
+      } else if (path === '/sales') {
+        setCurrentPage('sales');
+      } else if (path === '/inventory') {
+        setCurrentPage('inventory');
+      } else if (path === '/reports') {
+        setCurrentPage('reports');
       } else {
         setCurrentPage('home');
       }
@@ -68,6 +80,24 @@ function App() {
         return (
           <Suspense fallback={<LoadingSpinner />}>
             <Paywall />
+          </Suspense>
+        );
+      case 'sales':
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <SalesPage />
+          </Suspense>
+        );
+      case 'inventory':
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <InventoryPage />
+          </Suspense>
+        );
+      case 'reports':
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <ReportsPage />
           </Suspense>
         );
       default:
