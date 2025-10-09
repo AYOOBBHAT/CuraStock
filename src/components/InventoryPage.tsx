@@ -5,14 +5,13 @@ import { supabase } from '../lib/supabase';
 interface Product {
   id: string;
   name: string;
-  barcode: string;
-  unit_price: number;
-  packet_size: number;
-  packet_price: number;
-  stock_quantity: number;
-  low_stock_threshold: number;
-  expiry_date: string | null;
+  batch_no: string;
   category: string | null;
+  unit_price: number;
+  stock_quantity: number;
+  packet_size: number;
+  expiry_date: string | null;
+  low_stock_threshold: number;
 }
 
 export default function InventoryPage() {
@@ -24,14 +23,12 @@ export default function InventoryPage() {
 
   const [formData, setFormData] = useState({
     name: '',
-    barcode: '',
+    batch_no: '',
+    category: '',
     unit_price: '',
-    packet_size: '',
-    packet_price: '',
     stock_quantity: '',
-    low_stock_threshold: '10',
-    expiry_date: '',
-    category: ''
+    packet_size: '',
+    expiry_date: ''
   });
 
   useEffect(() => {
@@ -54,14 +51,13 @@ export default function InventoryPage() {
 
     const productData = {
       name: formData.name,
-      barcode: formData.barcode,
+      batch_no: formData.batch_no,
+      category: formData.category || null,
       unit_price: parseFloat(formData.unit_price),
-      packet_size: parseInt(formData.packet_size),
-      packet_price: parseFloat(formData.packet_price),
       stock_quantity: parseInt(formData.stock_quantity),
-      low_stock_threshold: parseInt(formData.low_stock_threshold),
+      packet_size: parseInt(formData.packet_size),
       expiry_date: formData.expiry_date || null,
-      category: formData.category || null
+      low_stock_threshold: 10
     };
 
     if (editingProduct) {
@@ -90,14 +86,12 @@ export default function InventoryPage() {
     setEditingProduct(product);
     setFormData({
       name: product.name,
-      barcode: product.barcode,
+      batch_no: product.batch_no,
+      category: product.category || '',
       unit_price: product.unit_price.toString(),
-      packet_size: product.packet_size.toString(),
-      packet_price: product.packet_price.toString(),
       stock_quantity: product.stock_quantity.toString(),
-      low_stock_threshold: product.low_stock_threshold.toString(),
-      expiry_date: product.expiry_date || '',
-      category: product.category || ''
+      packet_size: product.packet_size.toString(),
+      expiry_date: product.expiry_date || ''
     });
     setShowAddModal(true);
   };
@@ -105,20 +99,19 @@ export default function InventoryPage() {
   const resetForm = () => {
     setFormData({
       name: '',
-      barcode: '',
+      batch_no: '',
+      category: '',
       unit_price: '',
-      packet_size: '',
-      packet_price: '',
       stock_quantity: '',
-      low_stock_threshold: '10',
-      expiry_date: '',
-      category: ''
+      packet_size: '',
+      expiry_date: ''
     });
   };
 
   const filteredProducts = products.filter(p =>
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.barcode?.toLowerCase().includes(searchTerm.toLowerCase())
+    p.batch_no?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const lowStockProducts = products.filter(p => p.stock_quantity <= p.low_stock_threshold);
@@ -193,7 +186,7 @@ export default function InventoryPage() {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
-              placeholder="Search products by name or barcode..."
+              placeholder="Search products by name, batch no, or category..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -218,10 +211,11 @@ export default function InventoryPage() {
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Product</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Barcode</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Batch No</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Category</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Price</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Stock</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Unit Price</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Packet Price</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Pack Size</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Expiry</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">Actions</th>
                   </tr>
@@ -237,21 +231,19 @@ export default function InventoryPage() {
                     return (
                       <tr key={product.id} className="hover:bg-slate-50">
                         <td className="px-6 py-4">
-                          <div>
-                            <p className="font-semibold text-slate-900">{product.name}</p>
-                            {product.category && <p className="text-sm text-slate-500">{product.category}</p>}
-                          </div>
+                          <p className="font-semibold text-slate-900">{product.name}</p>
                         </td>
-                        <td className="px-6 py-4 text-sm text-slate-600">{product.barcode || '-'}</td>
+                        <td className="px-6 py-4 text-sm text-slate-600">{product.batch_no || '-'}</td>
+                        <td className="px-6 py-4 text-sm text-slate-600">{product.category || '-'}</td>
+                        <td className="px-6 py-4 text-sm font-semibold text-slate-900">₹{product.unit_price}</td>
                         <td className="px-6 py-4">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                             isLowStock ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
                           }`}>
-                            {product.stock_quantity} units
+                            {product.stock_quantity}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-sm font-semibold text-slate-900">₹{product.unit_price}</td>
-                        <td className="px-6 py-4 text-sm font-semibold text-slate-900">₹{product.packet_price}</td>
+                        <td className="px-6 py-4 text-sm text-slate-600">{product.packet_size}</td>
                         <td className="px-6 py-4">
                           {product.expiry_date ? (
                             <span className={`text-sm ${isExpiringSoon ? 'text-amber-600 font-semibold' : 'text-slate-600'}`}>
@@ -299,28 +291,41 @@ export default function InventoryPage() {
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Product Name *</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Name *</label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Product name"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Barcode</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Batch No</label>
                   <input
                     type="text"
-                    value={formData.barcode}
-                    onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                    value={formData.batch_no}
+                    onChange={(e) => setFormData({ ...formData, batch_no: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Batch number"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Unit Price (₹) *</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Category</label>
+                  <input
+                    type="text"
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g., Medicine, Tablets"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Price (₹) *</label>
                   <input
                     type="number"
                     step="0.01"
@@ -328,69 +333,40 @@ export default function InventoryPage() {
                     value={formData.unit_price}
                     onChange={(e) => setFormData({ ...formData, unit_price: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="0.00"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Packet Size *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.packet_size}
-                    onChange={(e) => setFormData({ ...formData, packet_size: e.target.value })}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Packet Price (₹) *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={formData.packet_price}
-                    onChange={(e) => setFormData({ ...formData, packet_price: e.target.value })}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Stock Quantity *</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Stock *</label>
                   <input
                     type="number"
                     required
                     value={formData.stock_quantity}
                     onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="0"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Low Stock Threshold</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Pack Size *</label>
                   <input
                     type="number"
-                    value={formData.low_stock_threshold}
-                    onChange={(e) => setFormData({ ...formData, low_stock_threshold: e.target.value })}
+                    required
+                    value={formData.packet_size}
+                    onChange={(e) => setFormData({ ...formData, packet_size: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Expiry Date</label>
-                  <input
-                    type="date"
-                    value={formData.expiry_date}
-                    onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Units per pack"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Category</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Expiry Date (Optional)</label>
                   <input
-                    type="text"
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    type="date"
+                    value={formData.expiry_date}
+                    onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
