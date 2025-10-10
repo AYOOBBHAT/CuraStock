@@ -8,8 +8,9 @@ const Paywall = lazy(() => import('./components/Paywall'));
 const SalesPage = lazy(() => import('./components/SalesPage'));
 const InventoryPage = lazy(() => import('./components/InventoryPage'));
 const ReportsPage = lazy(() => import('./components/ReportsPage'));
+const SettingsPage = lazy(() => import('./components/SettingsPage'));
 
-type Page = 'home' | 'signup' | 'signin' | 'dashboard' | 'paywall' | 'sales' | 'inventory' | 'reports';
+type Page = 'home' | 'signup' | 'signin' | 'dashboard' | 'paywall' | 'sales' | 'inventory' | 'reports' | 'settings';
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>(() => {
@@ -21,6 +22,7 @@ function App() {
     if (path === '/sales') return 'sales';
     if (path === '/inventory') return 'inventory';
     if (path === '/reports') return 'reports';
+    if (path === '/settings') return 'settings';
     return 'home';
   });
 
@@ -41,6 +43,8 @@ function App() {
         setCurrentPage('inventory');
       } else if (path === '/reports') {
         setCurrentPage('reports');
+      } else if (path === '/settings') {
+        setCurrentPage('settings');
       } else {
         setCurrentPage('home');
       }
@@ -98,6 +102,12 @@ function App() {
         return (
           <Suspense fallback={<LoadingSpinner />}>
             <ReportsPage />
+          </Suspense>
+        );
+      case 'settings':
+        return (
+          <Suspense fallback={<LoadingSpinner />}>
+            <SettingsPage />
           </Suspense>
         );
       default:

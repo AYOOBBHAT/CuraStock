@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ArrowLeft, TrendingUp, Package, ShoppingCart, DollarSign, Calendar } from 'lucide-react';
+import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { ArrowLeft, TrendingUp, Package, ShoppingCart, DollarSign, Calendar, Download } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 export default function ReportsPage() {
-  const [dateRange, setDateRange] = useState('7days');
+  const [dateRange, setDateRange] = useState('daily');
   const [salesData, setSalesData] = useState<any[]>([]);
   const [stats, setStats] = useState({
     totalSales: 0,
@@ -13,7 +13,10 @@ export default function ReportsPage() {
     averageSale: 0
   });
   const [topProducts, setTopProducts] = useState<any[]>([]);
+  const [paymentBreakdown, setPaymentBreakdown] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
   useEffect(() => {
     fetchReportData();
@@ -22,9 +25,19 @@ export default function ReportsPage() {
   const fetchReportData = async () => {
     setLoading(true);
 
-    const days = dateRange === '7days' ? 7 : dateRange === '30days' ? 30 : 90;
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    let startDate = new Date();
+    let groupBy = 'day';
+
+    if (dateRange === 'daily') {
+      startDate.setDate(startDate.getDate() - 7);
+      groupBy = 'day';
+    } else if (dateRange === 'weekly') {
+      startDate.setDate(startDate.getDate() - 28);
+      groupBy = 'week';
+    } else if (dateRange === 'monthly') {
+      startDate.setMonth(startDate.getMonth() - 6);
+      groupBy = 'month';
+    }
 
     const { data: sales } = await supabase
       .from('sales')
@@ -35,17 +48,29 @@ export default function ReportsPage() {
     const { data: products } = await supabase.from('products').select('*');
 
     if (sales) {
-      const dailySales = sales.reduce((acc: any, sale: any) => {
-        const date = new Date(sale.sale_date).toLocaleDateString();
-        if (!acc[date]) {
-          acc[date] = { date, sales: 0, revenue: 0 };
+      const groupedSales = sales.reduce((acc: any, sale: any) => {
+        const date = new Date(sale.sale_date);
+        let key = '';
+
+        if (groupBy === 'day') {
+          key = date.toLocaleDateString();
+        } else if (groupBy === 'week') {
+          const weekStart = new Date(date);
+          weekStart.setDate(date.getDate() - date.getDay());
+          key = weekStart.toLocaleDateString();
+        } else if (groupBy === 'month') {
+          key = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
         }
-        acc[date].sales += 1;
-        acc[date].revenue += parseFloat(sale.total_amount);
+
+        if (!acc[key]) {
+          acc[key] = { date: key, sales: 0, revenue: 0 };
+        }
+        acc[key].sales += 1;
+        acc[key].revenue += parseFloat(sale.total_amount);
         return acc;
       }, {});
 
-      setSalesData(Object.values(dailySales));
+      setSalesData(Object.values(groupedSales));
 
       const totalRevenue = sales.reduce((sum, sale) => sum + parseFloat(sale.total_amount), 0);
       const averageSale = sales.length > 0 ? totalRevenue / sales.length : 0;
@@ -72,9 +97,35 @@ export default function ReportsPage() {
         .slice(0, 5);
 
       setTopProducts(sortedProducts);
+
+      const paymentMethods = sales.reduce((acc: any, sale: any) => {
+        const method = sale.payment_method || 'Unknown';
+        if (!acc[method]) {
+          acc[method] = { name: method.toUpperCase(), value: 0, count: 0 };
+        }
+        acc[method].value += parseFloat(sale.total_amount);
+        acc[method].count += 1;
+        return acc;
+      }, {});
+
+      setPaymentBreakdown(Object.values(paymentMethods));
     }
 
     setLoading(false);
+  };
+
+  const exportToCSV = () => {
+    const csvContent = [
+      ['Date', 'Sales Count', 'Revenue'],
+      ...salesData.map(item => [item.date, item.sales, item.revenue.toFixed(2)])
+    ].map(row => row.join(',')).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sales-report-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
   };
 
   return (
@@ -95,17 +146,26 @@ export default function ReportsPage() {
               <span className="text-xl font-bold text-slate-900">Reports & Analytics</span>
             </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <Calendar className="w-5 h-5 text-slate-400" />
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={exportToCSV}
+              className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
             >
-              <option value="7days">Last 7 Days</option>
-              <option value="30days">Last 30 Days</option>
-              <option value="90days">Last 90 Days</option>
-            </select>
+              <Download className="w-4 h-4" />
+              <span>Export CSV</span>
+            </button>
+            <div className="flex items-center space-x-2">
+              <Calendar className="w-5 h-5 text-slate-400" />
+              <select
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+                className="px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              >
+                <option value="daily">Daily (Last 7 Days)</option>
+                <option value="weekly">Weekly (Last 4 Weeks)</option>
+                <option value="monthly">Monthly (Last 6 Months)</option>
+              </select>
+            </div>
           </div>
         </div>
       </nav>
@@ -191,37 +251,88 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-              <h2 className="text-lg font-bold text-slate-900 mb-6">Top Selling Products</h2>
-              {topProducts.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-slate-50 border-b border-slate-200">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Rank</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Product</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Quantity Sold</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Revenue</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {topProducts.map((product: any, index: number) => (
-                        <tr key={index} className="hover:bg-slate-50">
-                          <td className="px-6 py-4 text-sm font-bold text-slate-900">#{index + 1}</td>
-                          <td className="px-6 py-4 text-sm font-semibold text-slate-900">{product.name}</td>
-                          <td className="px-6 py-4 text-sm text-slate-600">{product.quantity} units</td>
-                          <td className="px-6 py-4 text-sm font-bold text-green-600">₹{product.revenue.toFixed(2)}</td>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h2 className="text-lg font-bold text-slate-900 mb-6">Top Selling Products</h2>
+                {topProducts.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Rank</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Product</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Qty</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Revenue</th>
                         </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {topProducts.map((product: any, index: number) => (
+                          <tr key={index} className="hover:bg-slate-50">
+                            <td className="px-4 py-3 text-sm font-bold text-slate-900">#{index + 1}</td>
+                            <td className="px-4 py-3 text-sm font-semibold text-slate-900">{product.name}</td>
+                            <td className="px-4 py-3 text-sm text-slate-600">{product.quantity}</td>
+                            <td className="px-4 py-3 text-sm font-bold text-green-600">₹{product.revenue.toFixed(0)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <p className="text-slate-400">No sales data available</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h2 className="text-lg font-bold text-slate-900 mb-6">Payment Method Breakdown</h2>
+                {paymentBreakdown.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <PieChart>
+                        <Pie
+                          data={paymentBreakdown}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                          outerRadius={80}
+                          fill="#8884d8"
+                          dataKey="value"
+                        >
+                          {paymentBreakdown.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="mt-6 space-y-3">
+                      {paymentBreakdown.map((method: any, index: number) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                          <div className="flex items-center space-x-3">
+                            <div
+                              className="w-4 h-4 rounded"
+                              style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                            ></div>
+                            <span className="font-semibold text-slate-900">{method.name}</span>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold text-slate-900">₹{method.value.toFixed(0)}</p>
+                            <p className="text-xs text-slate-600">{method.count} transactions</p>
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <p className="text-slate-400">No sales data available</p>
-                </div>
-              )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-12">
+                    <DollarSign className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <p className="text-slate-400">No payment data available</p>
+                  </div>
+                )}
+              </div>
             </div>
           </>
         )}

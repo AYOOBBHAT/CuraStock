@@ -80,6 +80,12 @@ export default function Dashboard() {
           <div className="flex items-center space-x-4">
             <span className="text-sm text-slate-600">{user?.email}</span>
             <button
+              onClick={() => window.location.href = '/settings'}
+              className="flex items-center space-x-2 px-4 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+            >
+              <span>Settings</span>
+            </button>
+            <button
               onClick={handleSignOut}
               className="flex items-center space-x-2 px-4 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
             >
